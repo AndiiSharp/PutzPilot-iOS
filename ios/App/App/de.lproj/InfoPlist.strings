@@ -1,0 +1,3 @@
+NSCameraUsageDescription = "PutzPilot nutzt die Kamera, um Pflege- und Putzmitteletiketten zu scannen. Die Bilder bleiben auf deinem Gerät.";
+NSPhotoLibraryUsageDescription = "PutzPilot liest von dir ausgewählte Fotos von Etiketten ein. Die Bilder bleiben auf deinem Gerät.";
+NSFaceIDUsageDescription = "Mit Face ID entsperrst du PutzPilot.";

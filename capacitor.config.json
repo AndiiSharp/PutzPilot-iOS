@@ -1,0 +1,21 @@
+{
+  "appId": "de.putzpilot.ios",
+  "appName": "PutzPilot",
+  "webDir": "www",
+  "backgroundColor": "#F3FAF8",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#F3FAF8",
+    "scrollEnabled": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": true,
+      "launchShowDuration": 400,
+      "launchFadeOutDuration": 250,
+      "backgroundColor": "#F3FAF8",
+      "showSpinner": false
+    }
+  }
+}
