@@ -1,0 +1,28 @@
+name: Quellen entpacken
+
+# Der Quellstand wird als ein Archiv im Browser hochgeladen und hier in einzelne Dateien zerlegt.
+on:
+  push:
+    branches: [main]
+    paths: ['quellen.zip']
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          mv quellen.zip "$RUNNER_TEMP/q.zip"
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
+          unzip -q "$RUNNER_TEMP/q.zip" -d .
+          git config user.name AndiiSharp
+          git config user.email AndiiSharp@users.noreply.github.com
+          git add -A
+          git commit -q -m "Quellstand 2.0.0" -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+          git push -q
+          git ls-files | wc -l

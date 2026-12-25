@@ -1,0 +1,69 @@
+name: iOS Build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**.md']
+  workflow_dispatch:
+    inputs:
+      upload: { description: 'Signieren und zu App Store Connect hochladen', type: boolean, default: false }
+      video: { description: 'Vorschauvideos im Simulator aufnehmen', type: boolean, default: false }
+      only_upload: { description: 'Nur hochladen (Code bereits geprueft)', type: boolean, default: false }
+      upload_runner: { description: 'Mac-Typ fuer den Store-Upload (iOS-27-SDK)', type: choice, default: xcode-27, options: [xcode-27, macos-26, macos-26-intel] }
+      runner: { description: 'Mac-Typ', type: choice, default: macos-26, options: [macos-26, xcode-27, macos-26-intel, macos-15, macos-15-intel] }
+      kalt: { description: 'Kaltstarts messen auf', type: choice, default: iPhone, options: [iPhone, iPad] }
+      code: { description: 'App-Code eines aelteren Commits testen (nur Test, kein Upload)', type: string, default: '' }
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: ${{ !inputs.only_upload }}
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - if: ${{ inputs.code }}
+        run: git checkout "$CODE" -- src-web ios && git diff --cached --stat
+        env:
+          CODE: ${{ inputs.code }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: xcodebuild -version
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build && npx cap sync ios
+      - name: Simulator-Build, Start auf iPhone und iPad, Selbsttest
+        run: bash ci/sim.sh
+        env:
+          VIDEO: ${{ inputs.video && '1' || '0' }}
+          KALT: ${{ inputs.kalt || 'iPhone' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: simulator, path: out/, retention-days: 7 }
+
+  upload:
+    needs: test
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.upload && !inputs.code && (needs.test.result == 'success' || inputs.only_upload) }}
+    runs-on: ${{ inputs.upload_runner || 'xcode-27' }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: xcodebuild -version
+      - run: npm ci --no-audit --no-fund && npm run build && npx cap sync ios
+      - name: Archivieren, signieren, hochladen
+        run: bash ci/release.sh
+        env:
+          TEAM_ID: LQKSXQ4KHR
+          BUILD_NR: ${{ github.run_number }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          DIST_P12_B64: ${{ secrets.DIST_P12_B64 }}
+          DIST_P12_PASS: ${{ secrets.DIST_P12_PASS }}
+          PROFILE_B64: ${{ secrets.PROFILE_B64 }}
+          PROFILE_UUID: ${{ secrets.PROFILE_UUID }}
